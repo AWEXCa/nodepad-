@@ -57,6 +57,7 @@ inline constexpr int NPP_CP_BIG5 = 950;
 enum class SubclassID : unsigned int
 {
 	darkMode = 42,
+	editorBackground = 2024,
 	first = 666,
 	second = 1984
 };

@@ -38,6 +38,8 @@
 #include "Common.h"
 #include "ContextMenu.h"
 #include "ControlsTab.h"
+#include "CustomFileDialog.h"
+#include "EditorBackground.h"
 #include "EncodingMapper.h"
 #include "Notepad_plus_msgs.h"
 #include "NppConstants.h"
@@ -304,6 +306,9 @@ intptr_t CALLBACK PreferenceDlg::run_dlgProc(UINT message, WPARAM wParam, LPARAM
 			_performanceSubDlg.init(_hInst, _hSelf);
 			_performanceSubDlg.create(IDD_PREFERENCE_SUB_PERFORMANCE, false, false);
 
+			_editorBackgroundSubDlg.init(_hInst, _hSelf);
+			_editorBackgroundSubDlg.create(IDD_PREFERENCE_SUB_EDITORBACKGROUND, false, false);
+
 			_cloudAndLinkSubDlg.init(_hInst, _hSelf);
 			_cloudAndLinkSubDlg.create(IDD_PREFERENCE_SUB_CLOUD_LINK, false, false);
 
@@ -331,6 +336,7 @@ intptr_t CALLBACK PreferenceDlg::run_dlgProc(UINT message, WPARAM wParam, LPARAM
 			_wVector.push_back(DlgInfo(&_multiInstanceSubDlg, L"Multi-Instance & Date", L"MultiInstance"));
 			_wVector.push_back(DlgInfo(&_delimiterSubDlg, L"Delimiter", L"Delimiter"));
 			_wVector.push_back(DlgInfo(&_performanceSubDlg, L"Performance", L"Performance"));
+			_wVector.push_back(DlgInfo(&_editorBackgroundSubDlg, L"Editor Background", L"EditorBackground"));
 			_wVector.push_back(DlgInfo(&_cloudAndLinkSubDlg, L"Cloud & Link", L"Cloud"));
 			_wVector.push_back(DlgInfo(&_searchEngineSubDlg, L"Search Engine", L"SearchEngine"));
 			_wVector.push_back(DlgInfo(&_miscSubDlg, L"MISC.", L"MISC"));
@@ -7121,6 +7127,177 @@ intptr_t CALLBACK PerformanceSubDlg::run_dlgProc(UINT message , WPARAM wParam, L
 				{
 					bool isDeactivated = isCheckedOrNot(static_cast<int>(wParam));
 					nppGUI._largeFileRestriction._suppress2GBWarning = isDeactivated;
+				}
+				return TRUE;
+
+				default:
+					return FALSE;
+			}
+		}
+		break;
+	}
+	return FALSE;
+}
+
+void EditorBackgroundSubDlg::setCtrlsEnableState()
+{
+	const bool enabled = isCheckedOrNot(IDC_EB_ENABLE_CHECK);
+	::EnableWindow(::GetDlgItem(_hSelf, IDC_EB_RADIO_IMAGE), enabled);
+	::EnableWindow(::GetDlgItem(_hSelf, IDC_EB_RADIO_VIDEO), enabled);
+	::EnableWindow(::GetDlgItem(_hSelf, IDC_EB_PATH_EDIT), enabled);
+	::EnableWindow(::GetDlgItem(_hSelf, IDC_EB_PATH_BROWSE_BUTTON), enabled);
+	::EnableWindow(::GetDlgItem(_hSelf, IDC_EB_OPACITY_SLIDER), enabled);
+}
+
+void EditorBackgroundSubDlg::applySettings()
+{
+	NppParameters& nppParam = NppParameters::getInstance();
+	auto& svp = const_cast<ScintillaViewParams&>(nppParam.getSVP());
+
+	EBBgMode mode = EBBgMode::none;
+	if (isCheckedOrNot(IDC_EB_ENABLE_CHECK))
+	{
+		mode = isCheckedOrNot(IDC_EB_RADIO_VIDEO) ? EBBgMode::video : EBBgMode::image;
+	}
+
+	wchar_t path[MAX_PATH] = { '\0' };
+	::GetDlgItemText(_hSelf, IDC_EB_PATH_EDIT, path, MAX_PATH);
+
+	svp._editorBackgroundMode = mode;
+	svp._editorBackgroundPath = path;
+	svp._editorBackgroundOpacity = static_cast<unsigned char>(::SendDlgItemMessage(_hSelf, IDC_EB_OPACITY_SLIDER, TBM_GETPOS, 0, 0));
+
+	EditorBackgroundMgr::getInstance().applySettings(mode, path, svp._editorBackgroundOpacity);
+}
+
+intptr_t CALLBACK EditorBackgroundSubDlg::run_dlgProc(UINT message, WPARAM wParam, LPARAM lParam)
+{
+	switch (message)
+	{
+		case WM_INITDIALOG:
+		{
+			NppParameters& nppParam = NppParameters::getInstance();
+			auto& svp = const_cast<ScintillaViewParams&>(nppParam.getSVP());
+
+			::SendDlgItemMessage(_hSelf, IDC_EB_ENABLE_CHECK, BM_SETCHECK, svp._editorBackgroundMode != EBBgMode::none ? BST_CHECKED : BST_UNCHECKED, 0);
+			::SendDlgItemMessage(_hSelf, IDC_EB_RADIO_IMAGE, BM_SETCHECK, svp._editorBackgroundMode == EBBgMode::video ? BST_UNCHECKED : BST_CHECKED, 0);
+			::SendDlgItemMessage(_hSelf, IDC_EB_RADIO_VIDEO, BM_SETCHECK, svp._editorBackgroundMode == EBBgMode::video ? BST_CHECKED : BST_UNCHECKED, 0);
+			::SendDlgItemMessage(_hSelf, IDC_EB_PATH_EDIT, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(svp._editorBackgroundPath.c_str()));
+			::SendDlgItemMessage(_hSelf, IDC_EB_OPACITY_SLIDER, TBM_SETRANGEMIN, TRUE, 0);
+			::SendDlgItemMessage(_hSelf, IDC_EB_OPACITY_SLIDER, TBM_SETRANGEMAX, TRUE, 100);
+			::SendDlgItemMessage(_hSelf, IDC_EB_OPACITY_SLIDER, TBM_SETPOS, TRUE, svp._editorBackgroundOpacity);
+			::SetDlgItemInt(_hSelf, IDC_EB_OPACITYVAL_STATIC, svp._editorBackgroundOpacity, FALSE);
+
+			NativeLangSpeaker* pNativeSpeaker = nppParam.getNativeLangSpeaker();
+			wstring tip = pNativeSpeaker->getLocalizedStrFromID("editor-background-tip", L"The background image/video is blended over the editor content with this opacity (lower value = better readability).\r\nVideo plays muted and loops automatically. Animated GIF shows its first frame only.");
+			::SetDlgItemText(_hSelf, IDC_EB_TIP_STATIC, tip.c_str());
+
+			setCtrlsEnableState();
+			return TRUE;
+		}
+
+		case WM_CTLCOLOREDIT:
+		{
+			return NppDarkMode::onCtlColorCtrl(reinterpret_cast<HDC>(wParam));
+		}
+
+		case WM_CTLCOLORDLG:
+		{
+			return NppDarkMode::onCtlColorDlg(reinterpret_cast<HDC>(wParam));
+		}
+
+		case WM_CTLCOLORSTATIC:
+		{
+			auto hdcStatic = reinterpret_cast<HDC>(wParam);
+			auto dlgCtrlID = ::GetDlgCtrlID(reinterpret_cast<HWND>(lParam));
+
+			//set the static text colors to show enable/disable instead of ::EnableWindow which causes blurry text
+			if (dlgCtrlID == IDC_EB_OPACITYVAL_STATIC || dlgCtrlID == IDC_EB_TIP_STATIC || dlgCtrlID == IDC_EB_OPACITY_STATIC || dlgCtrlID == IDC_EB_FILE_STATIC)
+			{
+				bool isTextEnabled = isCheckedOrNot(IDC_EB_ENABLE_CHECK);
+				return NppDarkMode::onCtlColorDlgStaticText(hdcStatic, isTextEnabled);
+			}
+			return NppDarkMode::onCtlColorDlg(hdcStatic);
+		}
+
+		case WM_PRINTCLIENT:
+		{
+			if (NppDarkMode::isEnabled())
+			{
+				return TRUE;
+			}
+			break;
+		}
+
+		case WM_HSCROLL:
+		{
+			HWND hOpacitySlider = ::GetDlgItem(_hSelf, IDC_EB_OPACITY_SLIDER);
+			if (reinterpret_cast<HWND>(lParam) == hOpacitySlider)
+			{
+				NppParameters& nppParam = NppParameters::getInstance();
+				auto& svp = const_cast<ScintillaViewParams&>(nppParam.getSVP());
+
+				svp._editorBackgroundOpacity = static_cast<unsigned char>(::SendMessage(hOpacitySlider, TBM_GETPOS, 0, 0));
+				::SetDlgItemInt(_hSelf, IDC_EB_OPACITYVAL_STATIC, svp._editorBackgroundOpacity, FALSE);
+
+				EditorBackgroundMgr::getInstance().applySettings(svp._editorBackgroundMode, svp._editorBackgroundPath, svp._editorBackgroundOpacity);
+			}
+			return 0; //return zero when handled
+		}
+
+		case WM_COMMAND:
+		{
+			switch (wParam)
+			{
+				case IDC_EB_ENABLE_CHECK:
+				{
+					setCtrlsEnableState();
+					applySettings();
+				}
+				return TRUE;
+
+				case IDC_EB_RADIO_IMAGE:
+				case IDC_EB_RADIO_VIDEO:
+				{
+					applySettings();
+				}
+				return TRUE;
+
+				case IDC_EB_PATH_BROWSE_BUTTON:
+				{
+					NativeLangSpeaker* pNativeSpeaker = (NppParameters::getInstance()).getNativeLangSpeaker();
+					const bool isVideoMode = isCheckedOrNot(IDC_EB_RADIO_VIDEO);
+
+					const std::wstring dlgTitle = pNativeSpeaker->getLocalizedStrFromID(
+						isVideoMode ? "editor-background-select-video" : "editor-background-select-image",
+						isVideoMode ? L"Select a video file" : L"Select an image file");
+
+					CustomFileDialog fileDlg(_hSelf);
+					fileDlg.setTitle(dlgTitle.c_str());
+					if (isVideoMode)
+					{
+						fileDlg.setExtFilter(L"Video files", { L"*.mp4", L"*.wmv", L"*.avi", L"*.mov", L"*.mkv" });
+					}
+					else
+					{
+						fileDlg.setExtFilter(L"Image files", { L"*.png", L"*.jpg", L"*.jpeg", L"*.bmp", L"*.gif" });
+					}
+
+					const std::wstring filePath = fileDlg.doOpenSingleFileDlg();
+					if (!filePath.empty())
+					{
+						::SetDlgItemText(_hSelf, IDC_EB_PATH_EDIT, filePath.c_str());
+						applySettings();
+					}
+				}
+				return TRUE;
+
+				case IDC_EB_CLEAR_BUTTON:
+				{
+					::SendDlgItemMessage(_hSelf, IDC_EB_ENABLE_CHECK, BM_SETCHECK, BST_UNCHECKED, 0);
+					::SendDlgItemMessage(_hSelf, IDC_EB_PATH_EDIT, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(L""));
+					setCtrlsEnableState();
+					applySettings();
 				}
 				return TRUE;
 

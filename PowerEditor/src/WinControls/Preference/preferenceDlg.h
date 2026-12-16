@@ -386,6 +386,17 @@ private :
 	HWND _largeFileRestrictionTip = nullptr;
 };
 
+class EditorBackgroundSubDlg : public StaticDialog
+{
+public:
+	EditorBackgroundSubDlg() = default;
+
+private:
+	intptr_t CALLBACK run_dlgProc(UINT message, WPARAM wParam, LPARAM lParam) override;
+	void applySettings();
+	void setCtrlsEnableState();
+};
+
 class PreferenceDlg : public StaticDialog
 {
 friend class NativeLangSpeaker;
@@ -444,6 +455,7 @@ private :
 	MultiInstanceSubDlg _multiInstanceSubDlg;
 	DelimiterSubDlg _delimiterSubDlg;
 	PerformanceSubDlg _performanceSubDlg;
+	EditorBackgroundSubDlg _editorBackgroundSubDlg;
 	CloudAndLinkSubDlg _cloudAndLinkSubDlg;
 	SearchEngineSubDlg _searchEngineSubDlg;
 	SearchingSubDlg _searchingSubDlg;

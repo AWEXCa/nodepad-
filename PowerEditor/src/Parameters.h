@@ -900,6 +900,13 @@ struct NppGUI final
 };
 
 
+enum class EBBgMode
+{
+	none = 0,
+	image = 1,
+	video = 2
+};
+
 struct ScintillaViewParams
 {
 	bool _lineNumberMarginShow = true;
@@ -966,6 +973,11 @@ struct ScintillaViewParams
 
 	bool _multiSelection = true;      // if _multiSelection is false
 	bool _columnSel2MultiEdit = true; // _columnSel2MultiEdit must be false
+
+	// Editor background (local image/video)
+	EBBgMode _editorBackgroundMode = EBBgMode::none;
+	std::wstring _editorBackgroundPath;              // absolute path of background file
+	unsigned char _editorBackgroundOpacity = 30;     // 0-100 percent of background opacity
 };
 
 struct Lang final

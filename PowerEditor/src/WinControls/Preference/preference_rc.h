@@ -550,3 +550,17 @@
 #define IDC_COMBO_DIALOG_FONT_SIZE                     7167
 #define IDC_STATIC_DIALOG_FONT_NAME                    7168
 #define IDC_COMBO_DIALOG_FONT_NAME                     7169
+
+#define IDD_PREFERENCE_SUB_EDITORBACKGROUND            7200
+#define IDC_EB_GB_STATIC                               7201
+#define IDC_EB_ENABLE_CHECK                            7202
+#define IDC_EB_RADIO_IMAGE                             7203
+#define IDC_EB_RADIO_VIDEO                             7204
+#define IDC_EB_FILE_STATIC                             7205
+#define IDC_EB_PATH_EDIT                               7206
+#define IDC_EB_PATH_BROWSE_BUTTON                      7207
+#define IDC_EB_CLEAR_BUTTON                            7208
+#define IDC_EB_OPACITY_STATIC                          7209
+#define IDC_EB_OPACITY_SLIDER                          7210
+#define IDC_EB_OPACITYVAL_STATIC                       7211
+#define IDC_EB_TIP_STATIC                              7212

@@ -7159,7 +7159,8 @@ void NppParameters::feedGUIParameters(const NppXml::Element& element)
 // wrapSymbolShow="hide" Wrap="no" borderEdge="yes" isEdgeBgMode="no" edgeMultiColumnPos="" zoom="0" zoom2="0" whiteSpaceShow="hide"
 // eolShow="hide" eolMode="1" npcShow="hide" npcMode="1" npcCustomColor="no" npcIncludeCcUniEOL="no" npcNoInputC0="yes" ccShow="yes"
 // borderWidth="2" smoothFont="no" paddingLeft="0" paddingRight="0" distractionFreeDivPart="4" lineCopyCutWithoutSelection="yes"
-// multiSelection="yes" columnSel2MultiEdit="yes" disableSelectedTextDragDrop="no" />
+// multiSelection="yes" columnSel2MultiEdit="yes" disableSelectedTextDragDrop="no"
+// editorBackgroundMode="none" editorBackgroundPath="" editorBackgroundOpacity="30" />
 void NppParameters::feedScintillaParam(const NppXml::Element& element)
 {
 	// Line Number Margin
@@ -7358,6 +7359,29 @@ void NppParameters::feedScintillaParam(const NppXml::Element& element)
 	_svp._disableSelectedTextDragDrop = getBoolAttribute(element, "disableSelectedTextDragDrop", _svp._disableSelectedTextDragDrop);
 	_svp._multiSelection = getBoolAttribute(element, "multiSelection", _svp._multiSelection);
 	_svp._columnSel2MultiEdit = getBoolAttribute(element, "columnSel2MultiEdit", _svp._columnSel2MultiEdit);
+
+	// Editor background (local image/video)
+	{
+		using enum EBBgMode;
+		const char* bgMode = NppXml::attribute(element, "editorBackgroundMode");
+		if (bgMode)
+		{
+			if (std::strcmp(bgMode, "image") == 0)
+				_svp._editorBackgroundMode = image;
+			else if (std::strcmp(bgMode, "video") == 0)
+				_svp._editorBackgroundMode = video;
+			else
+				_svp._editorBackgroundMode = none;
+		}
+
+		if (const char* bgPath = NppXml::attribute(element, "editorBackgroundPath");
+			bgPath && *bgPath)
+		{
+			_svp._editorBackgroundPath = string2wstring(bgPath);
+		}
+
+		_svp._editorBackgroundOpacity = getRangeClampAttribute<unsigned char>(element, "editorBackgroundOpacity", 0U, 100U, _svp._editorBackgroundOpacity);
+	}
 }
 
 // <GUIConfig name="DockingManager" leftWidth="200" rightWidth="200" topHeight="200" bottomHeight="200">
@@ -7629,6 +7653,11 @@ bool NppParameters::writeScintillaParams()
 	setBoolAttribute(scintNode, "multiSelection", _svp._multiSelection);
 	const bool canEnableColumnSel2MultiEdit = _svp._multiSelection && _svp._columnSel2MultiEdit;
 	setBoolAttribute(scintNode, "columnSel2MultiEdit", canEnableColumnSel2MultiEdit);
+
+	// Editor background (local image/video)
+	NppXml::setAttribute(scintNode, "editorBackgroundMode", _svp._editorBackgroundMode == EBBgMode::image ? "image" : (_svp._editorBackgroundMode == EBBgMode::video ? "video" : "none"));
+	NppXml::setAttribute(scintNode, "editorBackgroundPath", _svp._editorBackgroundPath);
+	NppXml::setAttribute(scintNode, "editorBackgroundOpacity", _svp._editorBackgroundOpacity);
 
 	return true;
 }
@@ -8297,7 +8326,8 @@ void NppParameters::createXmlTreeFromGUIParams()
 	// wrapSymbolShow="hide" Wrap="no" borderEdge="yes" isEdgeBgMode="no" edgeMultiColumnPos="" zoom="0" zoom2="0" whiteSpaceShow="hide"
 	// eolShow="hide" eolMode="1" npcShow="hide" npcMode="1" npcCustomColor="no" npcIncludeCcUniEOL="no" npcNoInputC0="yes" ccShow="yes"
 	// borderWidth="2" smoothFont="no" paddingLeft="0" paddingRight="0" distractionFreeDivPart="4" lineCopyCutWithoutSelection="yes"
-	// multiSelection="yes" columnSel2MultiEdit="yes" disableSelectedTextDragDrop="no" />
+	// multiSelection="yes" columnSel2MultiEdit="yes" disableSelectedTextDragDrop="no"
+	// editorBackgroundMode="none" editorBackgroundPath="" editorBackgroundOpacity="30" />
 	writeScintillaParams();
 
 	// <GUIConfig name="DockingManager" leftWidth="328" rightWidth="359" topHeight="200" bottomHeight="436">

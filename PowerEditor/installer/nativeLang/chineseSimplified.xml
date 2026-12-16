@@ -1092,6 +1092,16 @@ Translation note:
 					<Item id="7135" name="色调"/>
 				</DarkMode>
 
+				<EditorBackground title="编辑器背景">
+					<Item id="7201" name="编辑器背景"/>
+					<Item id="7202" name="启用"/>
+					<Item id="7203" name="图片"/>
+					<Item id="7204" name="视频"/>
+					<Item id="7205" name="文件："/>
+					<Item id="7208" name="清除"/>
+					<Item id="7209" name="不透明度："/>
+				</EditorBackground>
+
 				<MarginsBorderEdge title="边距/边框/边缘">
 					<Item id="6201" name="代码折叠标志"/>
 					<Item id="6202" name="简洁"/>

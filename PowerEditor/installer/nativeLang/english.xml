@@ -1095,6 +1095,16 @@ Translation note:
 					<Item id="7135" name="Tones"/>
 				</DarkMode>
 
+				<EditorBackground title="Editor Background">
+					<Item id="7201" name="Editor Background"/>
+					<Item id="7202" name="Enable"/>
+					<Item id="7203" name="Image"/>
+					<Item id="7204" name="Video"/>
+					<Item id="7205" name="File:"/>
+					<Item id="7208" name="Clear"/>
+					<Item id="7209" name="Opacity:"/>
+				</EditorBackground>
+
 				<MarginsBorderEdge title="Margins/Border/Edge">
 					<Item id="6201" name="Fold Margin Style"/>
 					<Item id="6202" name="Simple"/>

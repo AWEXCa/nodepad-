@@ -55,6 +55,7 @@
 #include "Docking.h"
 #include "DockingCont.h"
 #include "DockingDlgInterface.h"
+#include "EditorBackground.h"
 #include "EncodingMapper.h"
 #include "FileNameStringSplitter.h"
 #include "FindReplaceDlg.h"
@@ -300,6 +301,14 @@ LRESULT Notepad_plus::init(HWND hwnd)
 	_activeView = MAIN_VIEW;
 
 	const ScintillaViewParams & svp = nppParam.getSVP();
+
+	// Editor background: subclass both edit views and apply the configured background (if any)
+	{
+		auto& ebMgr = EditorBackgroundMgr::getInstance();
+		ebMgr.subclass(_mainEditView.getHSelf());
+		ebMgr.subclass(_subEditView.getHSelf());
+		ebMgr.applySettings(svp._editorBackgroundMode, svp._editorBackgroundPath, svp._editorBackgroundOpacity);
+	}
 
 	int tabBarStatus = nppGUI._tabStatus;
 
