@@ -21,8 +21,8 @@
 
 namespace
 {
-	constexpr unsigned int ebMinFrameIntervalMs = 50;  // cap the background video at 20 fps
-	constexpr unsigned int ebMaxFrameIntervalMs = 200;
+	constexpr unsigned int ebMinFrameIntervalMs = 16;  // don't exceed ~60 fps
+	constexpr unsigned int ebMaxFrameIntervalMs = 200; // don't go below ~5 fps
 	constexpr unsigned int ebIdleIntervalMs = 100;
 }
 
@@ -31,9 +31,11 @@ VideoBackgroundPlayer::~VideoBackgroundPlayer()
 	close();
 }
 
-void VideoBackgroundPlayer::open(const wchar_t* filePath)
+void VideoBackgroundPlayer::open(const wchar_t* filePath, unsigned int fps, LONG heightCap)
 {
 	_filePath = filePath;
+	_fps = std::clamp(fps, 5u, 60u);
+	_heightCap = heightCap;
 	_running = true;
 	_thread = std::make_unique<std::thread>(&VideoBackgroundPlayer::decodeLoop, this);
 }
@@ -118,7 +120,7 @@ void VideoBackgroundPlayer::decodeLoop()
 		// allocate the shared frame (the manager caps the size to bound memory usage)
 		LONG frameW = 0;
 		LONG frameH = 0;
-		mgr.resizeFrame(static_cast<LONG>(nativeW), static_cast<LONG>(nativeH), &frameW, &frameH);
+		mgr.resizeFrame(static_cast<LONG>(nativeW), static_cast<LONG>(nativeH), _heightCap, &frameW, &frameH);
 
 		// ask the source reader for RGB32 output at the frame size
 		HRESULT hrOut = ::MFCreateMediaType(&pOutputType);
@@ -165,7 +167,7 @@ void VideoBackgroundPlayer::decodeLoop()
 				actualH = static_cast<LONG>(outH);
 				if (actualW != frameW || actualH != frameH)
 				{
-					mgr.resizeFrame(actualW, actualH, &frameW, &frameH);
+					mgr.resizeFrame(actualW, actualH, _heightCap, &frameW, &frameH);
 				}
 			}
 
@@ -187,12 +189,14 @@ void VideoBackgroundPlayer::decodeLoop()
 
 			UINT32 frameRateNum = 0;
 			UINT32 frameRateDen = 0;
-			unsigned int frameIntervalMs = ebMinFrameIntervalMs;
+			unsigned int frameIntervalMs = 1000 / _fps;
 			if (SUCCEEDED(::MFGetAttributeRatio(pCurrentType, MF_MT_FRAME_RATE, &frameRateNum, &frameRateDen)) && frameRateNum && frameRateDen)
 			{
-				const double interval = 1000.0 * frameRateDen / frameRateNum;
-				frameIntervalMs = static_cast<unsigned int>(std::max(ebMinFrameIntervalMs, std::min(ebMaxFrameIntervalMs, static_cast<unsigned int>(interval))));
+				// never deliver frames faster than the video's own frame rate
+				const double nativeInterval = 1000.0 * frameRateDen / frameRateNum;
+				frameIntervalMs = std::max(frameIntervalMs, static_cast<unsigned int>(nativeInterval));
 			}
+			frameIntervalMs = std::clamp(frameIntervalMs, ebMinFrameIntervalMs, ebMaxFrameIntervalMs);
 			pCurrentType->Release();
 			pCurrentType = nullptr;
 

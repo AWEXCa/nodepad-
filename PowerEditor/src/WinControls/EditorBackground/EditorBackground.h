@@ -25,7 +25,9 @@
 // custom notification: a new video background frame is available
 constexpr UINT EB_WM_FRAME = WM_APP + 0x0E9;
 
-// Media Foundation based background video decoder (muted, looping, low fps)
+// Media Foundation based background video decoder (muted, looping).
+// The playback rate and the output resolution are snapshots taken when the
+// player is opened, so the decoding thread can read them without locking.
 class VideoBackgroundPlayer
 {
 public:
@@ -34,7 +36,7 @@ public:
 	VideoBackgroundPlayer(const VideoBackgroundPlayer&) = delete;
 	VideoBackgroundPlayer& operator=(const VideoBackgroundPlayer&) = delete;
 
-	void open(const wchar_t* filePath);
+	void open(const wchar_t* filePath, unsigned int fps, LONG heightCap);
 	void close();
 
 private:
@@ -43,6 +45,8 @@ private:
 	std::unique_ptr<std::thread> _thread;
 	std::atomic<bool> _running = false;
 	std::wstring _filePath;
+	unsigned int _fps = 20;    // target playback rate in frames per second
+	LONG _heightCap = 1080;    // output height cap in pixels (0 = native resolution)
 };
 
 // Per-view paint buffer used by the subclassed Scintilla window
@@ -74,7 +78,7 @@ class EditorBackgroundMgr
 public:
 	static EditorBackgroundMgr& getInstance();
 
-	void applySettings(EBBgMode mode, const std::wstring& path, unsigned char opacity);
+	void applySettings(EBBgMode mode, const std::wstring& path, unsigned char opacity, unsigned char videoFps, unsigned short videoQuality);
 	bool isActive() const
 	{
 		return _mode != EBBgMode::none && _frameValid;
@@ -98,7 +102,7 @@ public:
 	bool isAnyViewVisible() const;
 
 	// --- called by the video decoder thread ---
-	void resizeFrame(LONG reqW, LONG reqH, LONG* outW, LONG* outH);
+	void resizeFrame(LONG reqW, LONG reqH, LONG heightCap, LONG* outW, LONG* outH);
 	void setFramePixels(const void* pixels, LONG srcStrideAbs, LONG srcW, LONG srcH, bool bottomUp);
 	void notifyFrameReady();
 	void onVideoFailed();
@@ -123,6 +127,8 @@ private:
 	EBBgMode _mode = EBBgMode::none;
 	std::wstring _path;
 	unsigned char _opacity = 30;
+	unsigned char _videoFps = 20;      // background video playback rate, 5-60 fps
+	unsigned short _videoQuality = 1080; // video height cap in pixels (0 = native)
 
 	// shared frame, protected by _frameMutex (video thread <-> UI thread)
 	mutable std::mutex _frameMutex;

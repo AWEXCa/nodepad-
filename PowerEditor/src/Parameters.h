@@ -978,6 +978,8 @@ struct ScintillaViewParams
 	EBBgMode _editorBackgroundMode = EBBgMode::none;
 	std::wstring _editorBackgroundPath;              // absolute path of background file
 	unsigned char _editorBackgroundOpacity = 30;     // 0-100 percent of background opacity
+	unsigned char _editorBackgroundVideoFps = 20;    // background video playback rate, 5-60 fps
+	unsigned short _editorBackgroundVideoQuality = 1080; // video height cap in pixels (480/720/1080/1440/2160, 0 = native)
 };
 
 struct Lang final

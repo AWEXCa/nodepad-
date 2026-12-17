@@ -1965,6 +1965,8 @@ C, C++, Java, C#, Objective-C, PHP, JavaScript, JSP, CSS, Perl, Rust, PowerShell
 			<networkpathwarning-serverwhitelist-tip value="将当前文件所属的服务器放在 Notepad++ 的 serverWhiteList.xml 中。
 
 如需了解更多信息，请点击此按钮以打开包含有关内容的用户手册网站。"/>
+			<editor-background-tip value="背景图片/视频将以不透明度混合显示在编辑器内容下方（数值越低可读性越好）。
+视频静音并自动循环播放，帧率与清晰度仅对视频背景生效。GIF 动图仅显示第一帧。"/>
 		</MiscStrings>
 	</Native-Langue>
 </NotepadPlus>

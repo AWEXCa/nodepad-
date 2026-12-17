@@ -564,3 +564,7 @@
 #define IDC_EB_OPACITY_SLIDER                          7210
 #define IDC_EB_OPACITYVAL_STATIC                       7211
 #define IDC_EB_TIP_STATIC                              7212
+#define IDC_EB_FPS_STATIC                              7213
+#define IDC_EB_FPS_COMBO                               7214
+#define IDC_EB_QUALITY_STATIC                          7215
+#define IDC_EB_QUALITY_COMBO                           7216

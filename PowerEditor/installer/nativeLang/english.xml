@@ -1967,6 +1967,8 @@ If you select advanced mode but do not edit files in the aforementioned language
 			<networkpathwarning-serverwhitelist-tip value="Puts the server of the current file into Notepad++ serverWhiteList.xml.
 
 For more info, click on this button to open website with relevant User Manual section."/>
+			<editor-background-tip value="The background image/video is blended over the editor content with this opacity (lower value = better readability).
+Video plays muted and loops automatically. Frame rate and quality apply to video backgrounds only. Animated GIF shows its first frame only."/>
 		</MiscStrings>
 	</Native-Langue>
 </NotepadPlus>

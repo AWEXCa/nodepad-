@@ -25,16 +25,19 @@
 
 namespace
 {
-	// max dimension (longer side) of the background frame buffer, to bound memory usage
-	constexpr LONG ebMaxFrameDim = 1920;
+	// absolute upper bound of the background frame buffer height, to bound memory usage
+	constexpr LONG ebMaxFrameHeight = 4096;
 
-	void capFrameSize(LONG& w, LONG& h)
+	// scale down the frame proportionally so its height fits into heightCap
+	// (heightCap == 0 means "use the native size", still bounded by ebMaxFrameHeight)
+	void capFrameSize(LONG& w, LONG& h, LONG heightCap)
 	{
-		if (w > ebMaxFrameDim || h > ebMaxFrameDim)
+		const LONG cap = (heightCap > 0) ? std::min(heightCap, ebMaxFrameHeight) : ebMaxFrameHeight;
+		if (h > cap)
 		{
-			const double scale = std::min(static_cast<double>(ebMaxFrameDim) / w, static_cast<double>(ebMaxFrameDim) / h);
+			const double scale = static_cast<double>(cap) / h;
 			w = std::max<LONG>(1, static_cast<LONG>(w * scale + 0.5));
-			h = std::max<LONG>(1, static_cast<LONG>(h * scale + 0.5));
+			h = cap;
 		}
 	}
 
@@ -129,16 +132,18 @@ EditorBackgroundMgr::~EditorBackgroundMgr()
 	destroyFrameLocked();
 }
 
-void EditorBackgroundMgr::applySettings(EBBgMode mode, const std::wstring& path, unsigned char opacity)
+void EditorBackgroundMgr::applySettings(EBBgMode mode, const std::wstring& path, unsigned char opacity, unsigned char videoFps, unsigned short videoQuality)
 {
 	_opacity = opacity;
 
-	if (mode != _mode || path != _path)
+	if (mode != _mode || path != _path || videoFps != _videoFps || videoQuality != _videoQuality)
 	{
 		stopVideoPlayer();
 
 		_mode = mode;
 		_path = path;
+		_videoFps = videoFps;
+		_videoQuality = videoQuality;
 
 		{
 			std::lock_guard<std::mutex> lock(_frameMutex);
@@ -156,7 +161,7 @@ void EditorBackgroundMgr::applySettings(EBBgMode mode, const std::wstring& path,
 			case EBBgMode::video:
 			{
 				_videoPlayer = std::make_unique<VideoBackgroundPlayer>();
-				_videoPlayer->open(path.c_str());
+				_videoPlayer->open(path.c_str(), _videoFps, _videoQuality);
 				break;
 			}
 
@@ -323,7 +328,7 @@ void EditorBackgroundMgr::loadImage(const std::wstring& path)
 	// copy the whole image scaled down if it is oversized
 	LONG frameW = static_cast<LONG>(srcW);
 	LONG frameH = static_cast<LONG>(srcH);
-	capFrameSize(frameW, frameH);
+	capFrameSize(frameW, frameH, 1920);
 
 	IWICBitmapSource* pSource = pConverter;
 	if (SUCCEEDED(hr) && (frameW != static_cast<LONG>(srcW) || frameH != static_cast<LONG>(srcH)))
@@ -439,9 +444,9 @@ bool EditorBackgroundMgr::isAnyViewVisible() const
 	return false;
 }
 
-void EditorBackgroundMgr::resizeFrame(LONG reqW, LONG reqH, LONG* outW, LONG* outH)
+void EditorBackgroundMgr::resizeFrame(LONG reqW, LONG reqH, LONG heightCap, LONG* outW, LONG* outH)
 {
-	capFrameSize(reqW, reqH);
+	capFrameSize(reqW, reqH, heightCap);
 
 	std::lock_guard<std::mutex> lock(_frameMutex);
 	if (!_hFrame || _frameSize.cx != reqW || _frameSize.cy != reqH)

@@ -307,7 +307,7 @@ LRESULT Notepad_plus::init(HWND hwnd)
 		auto& ebMgr = EditorBackgroundMgr::getInstance();
 		ebMgr.subclass(_mainEditView.getHSelf());
 		ebMgr.subclass(_subEditView.getHSelf());
-		ebMgr.applySettings(svp._editorBackgroundMode, svp._editorBackgroundPath, svp._editorBackgroundOpacity);
+		ebMgr.applySettings(svp._editorBackgroundMode, svp._editorBackgroundPath, svp._editorBackgroundOpacity, svp._editorBackgroundVideoFps, svp._editorBackgroundVideoQuality);
 	}
 
 	int tabBarStatus = nppGUI._tabStatus;

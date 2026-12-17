@@ -395,6 +395,8 @@ private:
 	intptr_t CALLBACK run_dlgProc(UINT message, WPARAM wParam, LPARAM lParam) override;
 	void applySettings();
 	void setCtrlsEnableState();
+	unsigned char getSelectedFps() const;
+	unsigned short getSelectedQuality() const;
 };
 
 class PreferenceDlg : public StaticDialog

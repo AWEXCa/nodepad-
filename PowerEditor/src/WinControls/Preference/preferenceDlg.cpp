@@ -26,6 +26,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
+#include <iterator>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -7142,11 +7143,14 @@ intptr_t CALLBACK PerformanceSubDlg::run_dlgProc(UINT message , WPARAM wParam, L
 void EditorBackgroundSubDlg::setCtrlsEnableState()
 {
 	const bool enabled = isCheckedOrNot(IDC_EB_ENABLE_CHECK);
+	const bool videoEnabled = enabled && isCheckedOrNot(IDC_EB_RADIO_VIDEO);
 	::EnableWindow(::GetDlgItem(_hSelf, IDC_EB_RADIO_IMAGE), enabled);
 	::EnableWindow(::GetDlgItem(_hSelf, IDC_EB_RADIO_VIDEO), enabled);
 	::EnableWindow(::GetDlgItem(_hSelf, IDC_EB_PATH_EDIT), enabled);
 	::EnableWindow(::GetDlgItem(_hSelf, IDC_EB_PATH_BROWSE_BUTTON), enabled);
 	::EnableWindow(::GetDlgItem(_hSelf, IDC_EB_OPACITY_SLIDER), enabled);
+	::EnableWindow(::GetDlgItem(_hSelf, IDC_EB_FPS_COMBO), videoEnabled);
+	::EnableWindow(::GetDlgItem(_hSelf, IDC_EB_QUALITY_COMBO), videoEnabled);
 }
 
 void EditorBackgroundSubDlg::applySettings()
@@ -7166,8 +7170,39 @@ void EditorBackgroundSubDlg::applySettings()
 	svp._editorBackgroundMode = mode;
 	svp._editorBackgroundPath = path;
 	svp._editorBackgroundOpacity = static_cast<unsigned char>(::SendDlgItemMessage(_hSelf, IDC_EB_OPACITY_SLIDER, TBM_GETPOS, 0, 0));
+	svp._editorBackgroundVideoFps = getSelectedFps();
+	svp._editorBackgroundVideoQuality = getSelectedQuality();
 
-	EditorBackgroundMgr::getInstance().applySettings(mode, path, svp._editorBackgroundOpacity);
+
+	EditorBackgroundMgr::getInstance().applySettings(mode, path, svp._editorBackgroundOpacity, svp._editorBackgroundVideoFps, svp._editorBackgroundVideoQuality);
+}
+
+namespace
+{
+	// fps choices shown in the frame rate combo (index = combo item index)
+	constexpr int ebFpsChoices[] = { 10, 15, 20, 24, 30, 60 };
+	// quality choices shown in the quality combo: height cap in pixels, 0 = native
+	constexpr int ebQualityChoices[] = { 480, 720, 1080, 1440, 2160, 0 };
+}
+
+unsigned char EditorBackgroundSubDlg::getSelectedFps() const
+{
+	const LRESULT sel = ::SendDlgItemMessage(_hSelf, IDC_EB_FPS_COMBO, CB_GETCURSEL, 0, 0);
+	if (sel >= 0 && sel < static_cast<LRESULT>(std::size(ebFpsChoices)))
+	{
+		return static_cast<unsigned char>(ebFpsChoices[sel]);
+	}
+	return 20;
+}
+
+unsigned short EditorBackgroundSubDlg::getSelectedQuality() const
+{
+	const LRESULT sel = ::SendDlgItemMessage(_hSelf, IDC_EB_QUALITY_COMBO, CB_GETCURSEL, 0, 0);
+	if (sel >= 0 && sel < static_cast<LRESULT>(std::size(ebQualityChoices)))
+	{
+		return static_cast<unsigned short>(ebQualityChoices[sel]);
+	}
+	return 1080;
 }
 
 intptr_t CALLBACK EditorBackgroundSubDlg::run_dlgProc(UINT message, WPARAM wParam, LPARAM lParam)
@@ -7187,6 +7222,36 @@ intptr_t CALLBACK EditorBackgroundSubDlg::run_dlgProc(UINT message, WPARAM wPara
 			::SendDlgItemMessage(_hSelf, IDC_EB_OPACITY_SLIDER, TBM_SETRANGEMAX, TRUE, 100);
 			::SendDlgItemMessage(_hSelf, IDC_EB_OPACITY_SLIDER, TBM_SETPOS, TRUE, svp._editorBackgroundOpacity);
 			::SetDlgItemInt(_hSelf, IDC_EB_OPACITYVAL_STATIC, svp._editorBackgroundOpacity, FALSE);
+
+			// fill the video frame rate combo and select the current value
+			{
+				const wchar_t* fpsLabels[] = { L"10 fps", L"15 fps", L"20 fps", L"24 fps", L"30 fps", L"60 fps" };
+				LRESULT selFps = 2; // default: 20 fps
+				for (size_t i = 0; i < std::size(ebFpsChoices); ++i)
+				{
+					::SendDlgItemMessage(_hSelf, IDC_EB_FPS_COMBO, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(fpsLabels[i]));
+					if (static_cast<int>(svp._editorBackgroundVideoFps) == ebFpsChoices[i])
+					{
+						selFps = static_cast<LRESULT>(i);
+					}
+				}
+				::SendDlgItemMessage(_hSelf, IDC_EB_FPS_COMBO, CB_SETCURSEL, selFps, 0);
+			}
+
+			// fill the video quality combo and select the current value
+			{
+				const wchar_t* qualityLabels[] = { L"480p", L"720p", L"1080p", L"1440p", L"2160p", L"Native" };
+				LRESULT selQuality = 2; // default: 1080p
+				for (size_t i = 0; i < std::size(ebQualityChoices); ++i)
+				{
+					::SendDlgItemMessage(_hSelf, IDC_EB_QUALITY_COMBO, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(qualityLabels[i]));
+					if (static_cast<int>(svp._editorBackgroundVideoQuality) == ebQualityChoices[i])
+					{
+						selQuality = static_cast<LRESULT>(i);
+					}
+				}
+				::SendDlgItemMessage(_hSelf, IDC_EB_QUALITY_COMBO, CB_SETCURSEL, selQuality, 0);
+			}
 
 			NativeLangSpeaker* pNativeSpeaker = nppParam.getNativeLangSpeaker();
 			wstring tip = pNativeSpeaker->getLocalizedStrFromID("editor-background-tip", L"The background image/video is blended over the editor content with this opacity (lower value = better readability).\r\nVideo plays muted and loops automatically. Animated GIF shows its first frame only.");
@@ -7240,7 +7305,7 @@ intptr_t CALLBACK EditorBackgroundSubDlg::run_dlgProc(UINT message, WPARAM wPara
 				svp._editorBackgroundOpacity = static_cast<unsigned char>(::SendMessage(hOpacitySlider, TBM_GETPOS, 0, 0));
 				::SetDlgItemInt(_hSelf, IDC_EB_OPACITYVAL_STATIC, svp._editorBackgroundOpacity, FALSE);
 
-				EditorBackgroundMgr::getInstance().applySettings(svp._editorBackgroundMode, svp._editorBackgroundPath, svp._editorBackgroundOpacity);
+				EditorBackgroundMgr::getInstance().applySettings(svp._editorBackgroundMode, svp._editorBackgroundPath, svp._editorBackgroundOpacity, svp._editorBackgroundVideoFps, svp._editorBackgroundVideoQuality);
 			}
 			return 0; //return zero when handled
 		}
@@ -7258,6 +7323,14 @@ intptr_t CALLBACK EditorBackgroundSubDlg::run_dlgProc(UINT message, WPARAM wPara
 
 				case IDC_EB_RADIO_IMAGE:
 				case IDC_EB_RADIO_VIDEO:
+				{
+					setCtrlsEnableState();
+					applySettings();
+				}
+				return TRUE;
+
+				case MAKEWPARAM(IDC_EB_FPS_COMBO, CBN_SELCHANGE):
+				case MAKEWPARAM(IDC_EB_QUALITY_COMBO, CBN_SELCHANGE):
 				{
 					applySettings();
 				}

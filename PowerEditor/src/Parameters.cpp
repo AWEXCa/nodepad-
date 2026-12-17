@@ -7160,7 +7160,7 @@ void NppParameters::feedGUIParameters(const NppXml::Element& element)
 // eolShow="hide" eolMode="1" npcShow="hide" npcMode="1" npcCustomColor="no" npcIncludeCcUniEOL="no" npcNoInputC0="yes" ccShow="yes"
 // borderWidth="2" smoothFont="no" paddingLeft="0" paddingRight="0" distractionFreeDivPart="4" lineCopyCutWithoutSelection="yes"
 // multiSelection="yes" columnSel2MultiEdit="yes" disableSelectedTextDragDrop="no"
-// editorBackgroundMode="none" editorBackgroundPath="" editorBackgroundOpacity="30" />
+// editorBackgroundMode="none" editorBackgroundPath="" editorBackgroundOpacity="30" editorBackgroundVideoFps="20" editorBackgroundVideoQuality="1080" />
 void NppParameters::feedScintillaParam(const NppXml::Element& element)
 {
 	// Line Number Margin
@@ -7381,6 +7381,8 @@ void NppParameters::feedScintillaParam(const NppXml::Element& element)
 		}
 
 		_svp._editorBackgroundOpacity = getRangeClampAttribute<unsigned char>(element, "editorBackgroundOpacity", 0U, 100U, _svp._editorBackgroundOpacity);
+		_svp._editorBackgroundVideoFps = getRangeClampAttribute<unsigned char>(element, "editorBackgroundVideoFps", 5U, 60U, _svp._editorBackgroundVideoFps);
+		_svp._editorBackgroundVideoQuality = getRangeClampAttribute<unsigned short>(element, "editorBackgroundVideoQuality", 0U, 2400U, _svp._editorBackgroundVideoQuality);
 	}
 }
 
@@ -7658,6 +7660,8 @@ bool NppParameters::writeScintillaParams()
 	NppXml::setAttribute(scintNode, "editorBackgroundMode", _svp._editorBackgroundMode == EBBgMode::image ? "image" : (_svp._editorBackgroundMode == EBBgMode::video ? "video" : "none"));
 	NppXml::setAttribute(scintNode, "editorBackgroundPath", _svp._editorBackgroundPath);
 	NppXml::setAttribute(scintNode, "editorBackgroundOpacity", _svp._editorBackgroundOpacity);
+	NppXml::setAttribute(scintNode, "editorBackgroundVideoFps", _svp._editorBackgroundVideoFps);
+	NppXml::setAttribute(scintNode, "editorBackgroundVideoQuality", static_cast<int>(_svp._editorBackgroundVideoQuality));
 
 	return true;
 }
@@ -8327,7 +8331,7 @@ void NppParameters::createXmlTreeFromGUIParams()
 	// eolShow="hide" eolMode="1" npcShow="hide" npcMode="1" npcCustomColor="no" npcIncludeCcUniEOL="no" npcNoInputC0="yes" ccShow="yes"
 	// borderWidth="2" smoothFont="no" paddingLeft="0" paddingRight="0" distractionFreeDivPart="4" lineCopyCutWithoutSelection="yes"
 	// multiSelection="yes" columnSel2MultiEdit="yes" disableSelectedTextDragDrop="no"
-	// editorBackgroundMode="none" editorBackgroundPath="" editorBackgroundOpacity="30" />
+	// editorBackgroundMode="none" editorBackgroundPath="" editorBackgroundOpacity="30" editorBackgroundVideoFps="20" editorBackgroundVideoQuality="1080" />
 	writeScintillaParams();
 
 	// <GUIConfig name="DockingManager" leftWidth="328" rightWidth="359" topHeight="200" bottomHeight="436">
